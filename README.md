@@ -48,6 +48,10 @@ npm run test:e2e    # browser tests at 360×740 and 1440×900
 
 Browser tests use Google Chrome and their own database (`prisma/e2e.db`). To use Playwright's bundled browser, run `npx playwright install chromium` and set `PW_CHANNEL=""`. The crawler takes the longest; leave it out with `npx playwright test flow access clock admin navigation`.
 
+## Landing page on GitHub Pages
+
+<https://odumacorp.github.io/hamasoko/> is a static "opening soon" page served from `docs/` on `main`. It needs no server, and the app itself does not run there. `npm run landing` rebuilds it after wording or drawing changes.
+
 ## Public demo on Render (free)
 
 `render.yaml` runs a demo with no other accounts to set up. Open
