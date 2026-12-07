@@ -1,0 +1,86 @@
+# Render blueprint for the live app. Values marked "sync: false" are entered in the Render dashboard.
+databases:
+  - name: hamasoko-db
+    databaseName: hamasoko
+    plan: basic-256mb
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: hamasoko
+    runtime: node
+    plan: starter
+    # One instance only: live updates and rate limits are held in memory.
+    numInstances: 1
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:production
+    healthCheckPath: /offline
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: hamasoko-db, property: connectionString }
+      - key: NODE_VERSION
+        value: "22"
+      - key: DEMO_MODE
+        value: "false"
+      - key: APP_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: SMS_INBOUND_TOKEN
+        generateValue: true
+      - key: ADMIN_PHONE
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_PUBLIC_URL
+        sync: false
+      - key: AT_USERNAME
+        sync: false
+      - key: AT_API_KEY
+        sync: false
+      - key: AT_SENDER_ID
+        sync: false
+      - key: MPESA_ENV
+        value: sandbox
+      - key: MPESA_CONSUMER_KEY
+        sync: false
+      - key: MPESA_CONSUMER_SECRET
+        sync: false
+      - key: MPESA_SHORTCODE
+        sync: false
+      - key: MPESA_PASSKEY
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        value: mailto:support@odumacorp.com
+
+  # Reservation expiry, price drops and reminders, even when nobody is browsing.
+  - type: cron
+    name: hamasoko-cron
+    runtime: node
+    plan: starter
+    schedule: "*/15 * * * *"
+    buildCommand: "true"
+    startCommand: 'curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron"'
+    envVars:
+      - key: CRON_SECRET
+        fromService: { name: hamasoko, type: web, envVarKey: CRON_SECRET }
+      - key: APP_URL
+        fromService: { name: hamasoko, type: web, envVarKey: APP_URL }

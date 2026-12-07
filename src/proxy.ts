@@ -9,7 +9,7 @@ export function proxy(req: NextRequest) {
   const values = missing.map((n) => [n, random()] as const);
   for (const [n, v] of values) req.cookies.set(n, v);
   const res = NextResponse.next({ request: { headers: req.headers } });
-  const secure = process.env.APP_URL?.startsWith("https://") ?? false;
+  const secure = (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL)?.startsWith("https://") ?? false;
   for (const [n, v] of values)
     res.cookies.set(n, v, { path: "/", sameSite: "lax", secure, httpOnly: n === "hs_anon", maxAge: 31_536_000 });
   return res;

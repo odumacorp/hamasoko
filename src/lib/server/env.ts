@@ -1,6 +1,7 @@
 export const DEMO_MODE = process.env.DEMO_MODE === "true";
 export const E2E_TEST = process.env.E2E_TEST === "true";
-export const APP_URL = process.env.APP_URL || "http://localhost:3000";
+// Render supplies its own public address when none is set.
+export const APP_URL = process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || "http://localhost:3000";
 export const SECURE_COOKIES = APP_URL.startsWith("https://");
 
 export function secret(name: "SESSION_SECRET" | "CRON_SECRET" | "SMS_INBOUND_TOKEN"): string {

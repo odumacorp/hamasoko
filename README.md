@@ -48,9 +48,21 @@ npm run test:e2e    # browser tests at 360×740 and 1440×900
 
 Browser tests use Google Chrome and their own database (`prisma/e2e.db`). To use Playwright's bundled browser, run `npx playwright install chromium` and set `PW_CHANNEL=""`. The crawler takes the longest; leave it out with `npx playwright test flow access clock admin navigation`.
 
-## Deploy to Render
+## Public demo on Render (free)
 
-1. Push the repository and create a Blueprint from `render.yaml`.
+`render.yaml` runs a demo with no other accounts to set up. Open
+<https://dashboard.render.com/blueprint/new?repo=https://github.com/odumacorp/hamasoko>, and enter a value for `ADMIN_PASSWORD` when asked.
+
+Know what it is:
+
+- Anyone with the link can use the demo members, and sign up with the code `123456`. Do not enter real personal details.
+- No real SMS or money moves.
+- The service sleeps when idle, so the first visit afterwards takes about a minute.
+- Every restart wipes it back to fresh demo data, including sign-ups and uploaded photos.
+
+## Deploy the live app to Render
+
+1. Create a Blueprint and choose `render.production.yaml` as its file (paid plans).
 2. Fill in the values the dashboard asks for. `APP_URL` is the public `https://` address. `ADMIN_PHONE` and `ADMIN_PASSWORD` create the first admin.
 3. Photos need an S3-compatible bucket with public read access. Set `S3_PUBLIC_URL` to its public address.
 4. Africa's Talking: set the incoming message callback to `APP_URL/api/sms/inbound?token=SMS_INBOUND_TOKEN`.

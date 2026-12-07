@@ -8,6 +8,8 @@
     "dev": "next dev",
     "build": "node scripts/prisma-generate.mjs && next build",
     "start": "next start",
+    "build:demo": "npm run build && prisma db push --skip-generate && tsx prisma/seed.ts",
+    "start:demo": "prisma db push --skip-generate && tsx prisma/seed.ts && next start",
     "start:production": "prisma migrate deploy --schema prisma/postgres/schema.prisma && tsx scripts/init-production.ts && next start",
     "typecheck": "tsc --noEmit",
     "db:push": "prisma db push",

@@ -75,10 +75,14 @@ export const accountRoutes = [
     // Each account gets a strict allowance, so guessing one password is slow.
     const attempts = `strict:signin:${asPhone ?? id}:${ip}`;
     rateLimit(attempts, 8, 15 * 60_000);
+    // A caller can fake its address, so each account also has a limit of its own.
+    const forAccount = `strict:signin-account:${asPhone ?? id}`;
+    rateLimit(forAccount, 40, 15 * 60_000);
     rateLimit(`signin-ip:${ip}`, 60, 15 * 60_000);
     const user = await db.user.findFirst({ where: asPhone ? { phone: asPhone } : { email: id } });
     if (!user || !(await checkPassword(body.password, user.passwordHash))) throw bad("That phone number or password is not right.");
     clearLimit(attempts);
+    clearLimit(forAccount);
     if (user.status !== "active") throw new HttpError(403, "This account has been paused. Contact support for help.");
     if (!user.phoneVerified) {
       await issueOtp(user.phone, "signup");
