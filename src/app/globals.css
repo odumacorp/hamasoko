@@ -1,0 +1,44 @@
+@import "leaflet/dist/leaflet.css";
+@import "leaflet.markercluster/dist/MarkerCluster.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { font-size: 16px; }
+  html[data-text="large"] { font-size: 19.5px; }
+  body { @apply bg-paper text-ink antialiased; }
+  h1 { @apply text-2xl font-bold tracking-tight sm:text-3xl; }
+  h2 { @apply text-xl font-semibold; }
+  /* Fieldsets otherwise refuse to shrink below their content and widen the page. */
+  fieldset { min-width: 0; }
+  :focus-visible { outline: 3px solid #1f7a72; outline-offset: 2px; }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-2 text-center font-semibold transition-colors disabled:opacity-60; }
+  .btn-primary { @apply bg-teal-600 text-white hover:bg-teal-700; }
+  .btn-accent { @apply bg-coral-600 text-white hover:bg-coral-700; }
+  .btn-quiet { @apply border border-line bg-white text-ink hover:bg-teal-50; }
+  .icon-btn { @apply inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl hover:bg-teal-50; }
+  .card { @apply min-w-0 rounded-card border border-line bg-white shadow-soft; }
+  .input { @apply min-h-12 w-full rounded-xl border border-gray-400 bg-white px-3 py-2 text-ink; }
+  .input[aria-invalid="true"] { @apply border-coral-600; }
+  .chip { @apply inline-flex min-h-12 items-center gap-2 rounded-full border border-line bg-white px-4 font-medium; }
+  .chip[aria-pressed="true"] { @apply border-teal-600 bg-teal-100 text-teal-900; }
+  .badge { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold; }
+  .link { @apply font-medium text-teal-700 underline underline-offset-2; }
+  .tap-link { @apply inline-flex min-h-12 items-center gap-1 font-medium text-teal-700 underline underline-offset-2; }
+  .skeleton { @apply animate-pulse rounded-card bg-teal-100/60; }
+  .table-wrap { @apply card overflow-x-auto; }
+  table.data { @apply w-full min-w-[36rem] text-left text-sm; }
+  table.data th { @apply border-b border-line bg-teal-50 px-3 py-2 font-semibold; }
+  table.data td { @apply border-b border-line px-3 py-2 align-middle; }
+}
+
+.price-pin { background: #fff; border: 2px solid #1f7a72; border-radius: 999px; color: #103d3a; font: 600 13px system-ui; white-space: nowrap; padding: 3px 9px; box-shadow: 0 2px 6px rgb(0 0 0 / 0.2); transform: translate(-50%, -50%); width: max-content !important; height: auto !important; margin: 0 !important; }
+.sale-pin { background: #c2462b; border: 3px solid #fff; border-radius: 999px; color: #fff; font: 700 14px system-ui; display: flex !important; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgb(0 0 0 / 0.25); }
+.cluster-pin { background: #1f7a72; border: 3px solid #fff; border-radius: 999px; color: #fff; font: 700 14px system-ui; display: flex !important; align-items: center; justify-content: center; }
+.leaflet-container { font: inherit; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

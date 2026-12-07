@@ -1,0 +1,458 @@
+// SQLite is the development database. scripts/prisma-generate.mjs writes the
+// PostgreSQL variant of this file for production.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String    @id @default(cuid())
+  phone          String    @unique
+  email          String?   @unique
+  passwordHash   String
+  role           String    @default("member") // member | admin
+  status         String    @default("active") // active | suspended | banned
+  approvalStatus String    @default("pending") // pending | approved | rejected
+  verified       Boolean   @default(false)
+  phoneVerified  Boolean   @default(false)
+  assisted       Boolean   @default(false) // no smartphone, managed by an agent
+  createdAt      DateTime  @default(now())
+  lastActiveAt   DateTime  @default(now())
+
+  profile       Profile?
+  sessions      Session[]       @relation("sessionUser")
+  actingIn      Session[]       @relation("sessionActing")
+  sales         MovingSale[]
+  interests     Interest[]
+  lookingFor    LookingFor[]
+  notifications Notification[]
+  favorites     Favorite[]
+  pushSubs      PushSubscription[]
+}
+
+model Profile {
+  userId     String  @id
+  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName  String
+  lastName   String  @default("")
+  photoUrl   String?
+  locale     String  @default("en")
+  largeText  Boolean @default(false)
+  notifyApp  Boolean @default(true)
+  notifySms  Boolean @default(false)
+  notifyPush Boolean @default(false)
+  chatBySms  Boolean @default(false)
+  homeLat    Float?
+  homeLng    Float?
+  homeArea   String?
+}
+
+model Session {
+  id          String   @id @default(cuid())
+  tokenHash   String   @unique
+  userId      String
+  user        User     @relation("sessionUser", fields: [userId], references: [id], onDelete: Cascade)
+  actingAsId  String?
+  actingAs    User?    @relation("sessionActing", fields: [actingAsId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+}
+
+model Otp {
+  id        String   @id @default(cuid())
+  phone     String
+  purpose   String // signup | reset
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([phone, purpose])
+}
+
+model Location {
+  id        String  @id @default(cuid())
+  county    String
+  area      String
+  landmark  String  @default("")
+  // Exact pin, shown only to the seller, the chosen buyer and agents.
+  lat       Float
+  lng       Float
+  // Shifted point used for maps, search and distance before a buyer is chosen.
+  approxLat Float
+  approxLng Float
+  sales     MovingSale[]
+
+  @@index([approxLat, approxLng])
+}
+
+model MovingSale {
+  id             String    @id @default(cuid())
+  sellerId       String
+  seller         User      @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location  @relation(fields: [locationId], references: [id])
+  moveOutDate    DateTime
+  lastPickupDate DateTime
+  pickupTimes    String    @default("") // comma separated slot keys
+  note           String    @default("")
+  ownerConfirmed Boolean   @default(false)
+  bundleEnabled  Boolean   @default(false)
+  bundlePriceKes Int?
+  autoDrop       Boolean   @default(false)
+  closedAt       DateTime?
+  endingNotified Boolean   @default(false)
+  endedNotified  Boolean   @default(false)
+  assistedById   String?
+  createdAt      DateTime  @default(now())
+
+  items         Item[]
+  conversations Conversation[]
+  favorites     Favorite[]
+
+  @@index([sellerId])
+  @@index([lastPickupDate])
+}
+
+model Category {
+  id     String       @id @default(cuid())
+  slug   String       @unique
+  name   String
+  nameSw String
+  icon   String
+  tint   String
+  sort   Int          @default(0)
+  active Boolean      @default(true)
+  items  Item[]
+  wanted LookingFor[]
+}
+
+model Item {
+  id               String     @id @default(cuid())
+  saleId           String
+  sale             MovingSale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  categoryId       String
+  category         Category   @relation(fields: [categoryId], references: [id])
+  name             String
+  searchText       String     @default("")
+  condition        String     @default("good") // like_new | good | fair | needs_repair
+  priceType        String     @default("fixed") // fixed | offers | free
+  priceKes         Int        @default(0)
+  originalPriceKes Int        @default(0)
+  priceDroppedAt   DateTime?
+  autoDropLevel    Int        @default(0)
+  size             String     @default("")
+  brand            String     @default("")
+  age              String     @default("")
+  quantity         Int        @default(1)
+  sellAsSet        Boolean    @default(true)
+  isBundle         Boolean    @default(false)
+  status           String     @default("pending") // draft | pending | available | reserved | sold | removed
+  moderationNote   String     @default("")
+  views            Int        @default(0)
+  assistedById     String?
+  clientKey        String?    @unique // stops offline drafts being posted twice
+  createdAt        DateTime   @default(now())
+  publishedAt      DateTime?
+  soldAt           DateTime?
+
+  images        ItemImage[]
+  interests     Interest[]
+  reservations  Reservation[]
+  completed     Sale[]
+  matches       Match[]
+  favorites     Favorite[]
+  conversations Conversation[]
+
+  @@index([saleId])
+  @@index([status])
+  @@index([categoryId])
+}
+
+model ItemImage {
+  id      String  @id @default(cuid())
+  itemId  String
+  item    Item    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  url     String
+  order   Int
+  isCover Boolean @default(false)
+
+  @@index([itemId])
+}
+
+model Interest {
+  id            String    @id @default(cuid())
+  itemId        String
+  item          Item      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  buyerId       String
+  buyer         User      @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  offerKes      Int?
+  pickupTime    String    @default("")
+  message       String    @default("")
+  queuePosition Int
+  status        String    @default("waiting") // waiting | chosen | cancelled | skipped | expired | bought | closed
+  createdAt     DateTime  @default(now())
+  reservations  Reservation[]
+
+  @@unique([itemId, buyerId])
+  @@index([buyerId])
+}
+
+model Reservation {
+  id                String    @id @default(cuid())
+  itemId            String
+  item              Item      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  interestId        String
+  interest          Interest  @relation(fields: [interestId], references: [id], onDelete: Cascade)
+  buyerId           String
+  status            String    @default("active") // active | completed | cancelled | expired
+  expiresAt         DateTime
+  warned            Boolean   @default(false)
+  sellerCollectedAt DateTime?
+  buyerCollectedAt  DateTime?
+  createdAt         DateTime  @default(now())
+  endedAt           DateTime?
+  payments          Payment[]
+  sale              Sale?
+
+  @@index([itemId, status])
+  @@index([buyerId])
+}
+
+// A completed handover of an item.
+model Sale {
+  id            String      @id @default(cuid())
+  reservationId String      @unique
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  itemId        String
+  item          Item        @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  sellerId      String
+  buyerId       String
+  amountKes     Int
+  completedAt   DateTime    @default(now())
+  reviews       Review[]
+
+  @@index([sellerId])
+  @@index([buyerId])
+}
+
+model Payment {
+  id            String      @id @default(cuid())
+  reservationId String
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  method        String // cash | mpesa
+  amountKes     Int
+  mpesaCode     String?
+  checkoutId    String?     @unique
+  status        String      @default("recorded") // pending | paid | failed | recorded
+  createdAt     DateTime    @default(now())
+}
+
+model LookingFor {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id])
+  maxPriceKes Int?
+  area       String
+  county     String
+  lat        Float
+  lng        Float
+  radiusKm   Int       @default(5)
+  neededBy   DateTime?
+  status     String    @default("open") // open | closed
+  createdAt  DateTime  @default(now())
+  matches    Match[]
+}
+
+model Match {
+  id           String     @id @default(cuid())
+  lookingForId String
+  lookingFor   LookingFor @relation(fields: [lookingForId], references: [id], onDelete: Cascade)
+  itemId       String
+  item         Item       @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  distanceKm   Float
+  notifiedAt   DateTime?
+  nudgedAt     DateTime?
+  createdAt    DateTime   @default(now())
+
+  @@unique([lookingForId, itemId])
+}
+
+model Conversation {
+  id            String     @id @default(cuid())
+  saleId        String
+  sale          MovingSale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  itemId        String?
+  item          Item?      @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  buyerId       String
+  sellerId      String
+  createdAt     DateTime   @default(now())
+  lastMessageAt DateTime   @default(now())
+  messages      Message[]
+
+  @@index([buyerId])
+  @@index([sellerId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  body           String       @default("")
+  imageUrl       String?
+  channel        String       @default("app") // app | sms
+  assistedById   String?
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  params    String    @default("{}")
+  href      String    @default("/notifications")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model PushSubscription {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint String @unique
+  p256dh   String
+  auth     String
+}
+
+model Favorite {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemId    String?
+  item      Item?       @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  saleId    String?
+  sale      MovingSale? @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@unique([userId, itemId])
+  @@unique([userId, saleId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  dealId    String
+  deal      Sale     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  authorId  String
+  subjectId String
+  stars     Int
+  comment   String   @default("")
+  createdAt DateTime @default(now())
+
+  @@unique([dealId, authorId])
+  @@index([subjectId])
+}
+
+model Report {
+  id         String       @id @default(cuid())
+  reporterId String
+  againstId  String?
+  itemId     String?
+  type       String // no_show | not_as_described | payment | stolen | other
+  details    String       @default("")
+  status     String       @default("open") // open | in_review | resolved | dismissed
+  resolution String       @default("")
+  createdAt  DateTime     @default(now())
+  resolvedAt DateTime?
+  notes      ReportNote[]
+}
+
+model ReportNote {
+  id        String   @id @default(cuid())
+  reportId  String
+  report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  authorId  String
+  body      String
+  audience  String   @default("internal") // internal | reporter | against | both
+  createdAt DateTime @default(now())
+}
+
+model Synonym {
+  id    String @id @default(cuid())
+  term  String @unique // Swahili or local word
+  means String // English word it stands for
+}
+
+model ProhibitedItem {
+  id       String @id @default(cuid())
+  label    String @unique
+  keywords String // comma separated
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  type      String
+  userId    String?
+  anonId    String?
+  itemId    String?
+  saleId    String?
+  area      String?
+  term      String?
+  path      String?
+  createdAt DateTime @default(now())
+
+  @@index([type, createdAt])
+  @@index([userId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  adminId    String
+  adminName  String
+  action     String
+  targetType String   @default("")
+  targetId   String   @default("")
+  onBehalfOf String?
+  detail     String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model SmsLog {
+  id        String   @id @default(cuid())
+  direction String // in | out
+  phone     String
+  body      String
+  status    String   @default("sent")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
