@@ -1,7 +1,7 @@
 // Builds the static landing page in docs/ (served by GitHub Pages), using the app's drawings and wording.
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Eye, Mail, MessageCircle, Sun } from "lucide-react";
+import { Eye, Mail, MessageCircle, Play, Sun } from "lucide-react";
 import { Art, HeroArt } from "../src/components/illustrations";
 import { STEPS } from "../src/components/how-it-works";
 import { CategoryIcon } from "../src/components/icons";
@@ -10,10 +10,13 @@ import { format, translate } from "../src/lib/i18n";
 import { CATEGORIES } from "../prisma/seed/data";
 
 const SITE = "https://odumacorp.github.io/hamasoko/";
+const DEMO = "https://hamasoko-demo.onrender.com/signin";
 
 // Wording that only this page uses.
 const EXTRA: Record<string, string> = {
   "Opening soon": "Inafunguliwa hivi karibuni",
+  "Try the demo": "Jaribu onyesho",
+  "The demo uses made-up people and items, so don't enter real details. It can take a minute to start.": "Onyesho linatumia watu na bidhaa za kubuni, kwa hivyo usiweke taarifa zako halisi. Huenda ikachukua dakika moja kuanza.",
   "Tell me when it opens": "Nijulishe itakapofunguliwa",
   "{app} is not open yet. Send us a message and we will tell you when it is.": "{app} bado haijafunguliwa. Tutumie ujumbe na tutakujulisha itakapofunguliwa.",
   "See how it works": "Ona jinsi inavyofanya kazi",
@@ -46,9 +49,11 @@ function Page({ locale }: { locale: "en" | "sw" }) {
             <h1>{t(TAGLINE)}</h1>
             <p className="lead">{t("Find good second-hand items from neighbours who are moving.")}</p>
             <p className="actions">
-              <a className="btn accent" href={contact}><Mail aria-hidden /> {t("Tell me when it opens")}</a>
+              <a className="btn accent" href={DEMO}><Play aria-hidden /> {t("Try the demo")}</a>
+              <a className="btn quiet" href={contact}><Mail aria-hidden /> {t("Tell me when it opens")}</a>
               <a className="btn quiet" href={`#how-${locale}`}>{t("See how it works")}</a>
             </p>
+            <p className="muted small">{t("The demo uses made-up people and items, so don't enter real details. It can take a minute to start.")}</p>
             <p className="muted small">{t("{app} is not open yet. Send us a message and we will tell you when it is.")}</p>
           </div>
           <HeroArt label={t("A person with moving boxes hands a chair to a neighbour")} />

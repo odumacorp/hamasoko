@@ -50,7 +50,7 @@ Browser tests use Google Chrome and their own database (`prisma/e2e.db`). To use
 
 ## Landing page on GitHub Pages
 
-<https://odumacorp.github.io/hamasoko/> is a static "opening soon" page served from `docs/` on `main`. It needs no server, and the app itself does not run there. `npm run landing` rebuilds it after wording or drawing changes.
+<https://odumacorp.github.io/hamasoko/> is a static "opening soon" page served from `docs/` on `main`. It needs no server, and the app itself does not run there: its "Try the demo" button opens <https://hamasoko-demo.onrender.com>. `npm run landing` rebuilds it after wording or drawing changes.
 
 ## Public demo on Render (free)
 
